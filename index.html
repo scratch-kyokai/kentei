@@ -91,6 +91,15 @@
         startButton.hidden = true;
         history.replaceState(null, "", location.pathname);
 
+        for (const file of ["検定-問題.pdf", "検定-回答.pdf"]) {
+          const link = document.createElement("a");
+          link.href = `受検用紙/${file}`;
+          link.download = file;
+          document.body.append(link);
+          link.click();
+          link.remove();
+        }
+
         try {
           await document.documentElement.requestFullscreen();
         } catch {
