@@ -79,6 +79,10 @@
       const startButton = document.querySelector("button");
       const overlay = document.querySelector("#exam-overlay");
       let examRunning = false;
+      const examFiles = [
+        "file/index/index-html-2.pdf",
+        "file/index/index.html-1.pdf",
+      ];
 
       function showViolation() {
         if (!examRunning) return;
@@ -91,13 +95,30 @@
         startButton.hidden = true;
         history.replaceState(null, "", location.pathname);
 
-        for (const file of ["検定-問題.pdf", "検定-回答.pdf"]) {
-          const link = document.createElement("a");
-          link.href = `受検用紙/${file}`;
-          link.download = file;
-          document.body.append(link);
-          link.click();
-          link.remove();
+        try {
+          const files = await Promise.all(
+            examFiles.map(async (path) => {
+              const response = await fetch(path);
+              if (!response.ok) {
+                throw new Error(`Failed to fetch ${path}: ${response.status}`);
+              }
+              return { path, blob: await response.blob() };
+            }),
+          );
+
+          for (const { path, blob } of files) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = path.split("/").pop();
+            document.body.append(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }
+        } catch (error) {
+          console.error("受検用紙のダウンロードに失敗しました。", error);
+          window.alert("受検用紙をダウンロードできませんでした。ページを再読み込みしてください。");
         }
 
         try {
